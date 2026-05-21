@@ -1,0 +1,236 @@
+═══════════════════════════════════════════════════════════════════════════════
+BNMIT SmartPark — Entity Relationship Diagram (ER Diagram Description)
+═══════════════════════════════════════════════════════════════════════════════
+
+This file describes the ER diagram in text form. Use this to draw the visual
+ER diagram in dbdiagram.io, draw.io, or include in your project report.
+
+You can paste the dbdiagram.io DSL below into https://dbdiagram.io to
+auto-generate a beautiful visual ER diagram.
+
+───────────────────────────────────────────────────────────────────────────────
+ENTITIES (9 total)
+───────────────────────────────────────────────────────────────────────────────
+
+1. DEPARTMENTS
+   - dept_id (PK)
+   - dept_code, dept_name, hod_name, created_at
+
+2. ROLES
+   - role_id (PK)
+   - role_name, permissions, created_at
+
+3. USERS
+   - user_id (PK)
+   - firebase_uid (UNIQUE — bridge to NoSQL)
+   - email, full_name, phone
+   - role_id (FK → roles)
+   - dept_id (FK → departments)
+   - usn, employee_id, is_verified, is_active
+   - created_at, updated_at
+
+4. VEHICLES
+   - vehicle_id (PK)
+   - plate_number (UNIQUE)
+   - owner_user_id (FK → users)
+   - vehicle_type, make_model, color, is_permit_valid
+
+5. PARKING_ZONES
+   - zone_id (PK)
+   - zone_code, zone_name, zone_type
+   - total_capacity, current_occupied, is_active
+
+6. REPORT_REASONS
+   - reason_id (PK)
+   - reason_code, reason_label, severity, description
+
+7. REPORTS
+   - report_id (PK)
+   - firestore_id (UNIQUE — bridge to NoSQL)
+   - reported_vehicle_id (FK → vehicles)
+   - reported_plate
+   - reporter_user_id (FK → users)
+   - reason_id (FK → report_reasons)
+   - zone_id (FK → parking_zones)
+   - resolved_by_user_id (FK → users)
+   - status, note, photo_url, reported_at, resolved_at
+
+8. PARKING_ANNOUNCEMENTS
+   - announcement_id (PK)
+   - posted_by_user_id (FK → users)
+   - title, message, status_type, posted_at, valid_until, is_active
+
+9. SLOT_LOGS
+   - log_id (PK)
+   - zone_id (FK → parking_zones)
+   - logged_by_user_id (FK → users)
+   - action, logged_at
+
+───────────────────────────────────────────────────────────────────────────────
+RELATIONSHIPS (Cardinality)
+───────────────────────────────────────────────────────────────────────────────
+
+DEPARTMENTS ────1:N──── USERS
+   (one department has many users)
+
+ROLES ────1:N──── USERS
+   (one role is assigned to many users)
+
+USERS ────1:N──── VEHICLES
+   (one user can own many vehicles)
+
+USERS ────1:N──── REPORTS  (as reporter)
+   (one user can submit many reports)
+
+USERS ────1:N──── REPORTS  (as resolver — security)
+   (one security guard can resolve many reports)
+
+USERS ────1:N──── PARKING_ANNOUNCEMENTS
+   (one user/security posts many announcements)
+
+USERS ────1:N──── SLOT_LOGS
+   (one security guard logs many gate events)
+
+VEHICLES ────1:N──── REPORTS
+   (one vehicle can be reported multiple times)
+
+REPORT_REASONS ────1:N──── REPORTS
+   (one reason category appears in many reports)
+
+PARKING_ZONES ────1:N──── REPORTS
+   (one zone has many reports)
+
+PARKING_ZONES ────1:N──── SLOT_LOGS
+   (one zone has many gate events)
+
+───────────────────────────────────────────────────────────────────────────────
+NORMALIZATION ANALYSIS
+───────────────────────────────────────────────────────────────────────────────
+
+1NF (First Normal Form):
+   ✓ All attributes hold atomic values
+   ✓ No multivalued attributes
+   ✓ No repeating groups
+   ✓ Each row is uniquely identifiable by a primary key
+
+2NF (Second Normal Form):
+   ✓ Already in 1NF
+   ✓ No partial dependencies (no composite primary keys present;
+     all non-key attributes depend on the entire primary key)
+
+3NF (Third Normal Form):
+   ✓ Already in 2NF
+   ✓ No transitive dependencies:
+     - dept_name moved to DEPARTMENTS table (not in users)
+     - role_name moved to ROLES table (not in users)
+     - reason_label moved to REPORT_REASONS table (not in reports)
+     - zone_name moved to PARKING_ZONES table (not in reports)
+
+   Example of how 3NF was achieved:
+   ✗ BAD (violates 3NF):
+     users(user_id, email, dept_id, dept_name, hod_name)
+     ↑ dept_name and hod_name depend on dept_id, not user_id
+
+   ✓ GOOD (3NF compliant):
+     users(user_id, email, dept_id)
+     departments(dept_id, dept_name, hod_name)
+     ↑ Each non-key attribute depends only on its table's primary key
+
+───────────────────────────────────────────────────────────────────────────────
+DBDIAGRAM.IO DSL (Copy this into dbdiagram.io to render visual ER diagram)
+───────────────────────────────────────────────────────────────────────────────
+
+Table departments {
+  dept_id int [pk, increment]
+  dept_code varchar(10) [unique, not null]
+  dept_name varchar(100) [not null]
+  hod_name varchar(100)
+  created_at timestamp
+}
+
+Table roles {
+  role_id int [pk, increment]
+  role_name varchar(20) [unique, not null]
+  permissions varchar(255)
+  created_at timestamp
+}
+
+Table users {
+  user_id int [pk, increment]
+  firebase_uid varchar(128) [unique]
+  email varchar(150) [unique, not null]
+  full_name varchar(100) [not null]
+  phone varchar(15)
+  role_id int [ref: > roles.role_id, not null]
+  dept_id int [ref: > departments.dept_id]
+  usn varchar(20)
+  employee_id varchar(20)
+  is_verified boolean
+  is_active boolean
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table vehicles {
+  vehicle_id int [pk, increment]
+  plate_number varchar(15) [unique, not null]
+  owner_user_id int [ref: > users.user_id]
+  vehicle_type varchar(20) [not null]
+  make_model varchar(100)
+  color varchar(30)
+  is_permit_valid boolean
+  registered_at timestamp
+}
+
+Table parking_zones {
+  zone_id int [pk, increment]
+  zone_code varchar(20) [unique, not null]
+  zone_name varchar(50) [not null]
+  zone_type varchar(20) [not null]
+  total_capacity int [not null]
+  current_occupied int [not null]
+  is_active boolean
+}
+
+Table report_reasons {
+  reason_id int [pk, increment]
+  reason_code varchar(30) [unique, not null]
+  reason_label varchar(100) [not null]
+  severity varchar(20) [not null]
+  description text
+}
+
+Table reports {
+  report_id int [pk, increment]
+  firestore_id varchar(50) [unique]
+  reported_vehicle_id int [ref: > vehicles.vehicle_id]
+  reported_plate varchar(15) [not null]
+  reporter_user_id int [ref: > users.user_id, not null]
+  reason_id int [ref: > report_reasons.reason_id, not null]
+  zone_id int [ref: > parking_zones.zone_id, not null]
+  resolved_by_user_id int [ref: > users.user_id]
+  status varchar(20) [not null]
+  note varchar(255)
+  photo_url varchar(500)
+  reported_at timestamp
+  resolved_at timestamp
+}
+
+Table parking_announcements {
+  announcement_id int [pk, increment]
+  posted_by_user_id int [ref: > users.user_id, not null]
+  title varchar(100) [not null]
+  message varchar(500) [not null]
+  status_type varchar(20) [not null]
+  posted_at timestamp
+  valid_until timestamp
+  is_active boolean
+}
+
+Table slot_logs {
+  log_id int [pk, increment]
+  zone_id int [ref: > parking_zones.zone_id, not null]
+  logged_by_user_id int [ref: > users.user_id, not null]
+  action varchar(20) [not null]
+  logged_at timestamp
+}

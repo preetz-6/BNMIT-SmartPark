@@ -1,0 +1,29 @@
+{
+  "name": "bnmit-smartpark-v2",
+  "version": "2.0.0",
+  "description": "Premium campus parking management with AI plate recognition, ML predictions, and hybrid SQL+NoSQL architecture. Built for BNM Institute of Technology.",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:setup": "mysql -u root -p < database/schema.sql",
+    "db:seed": "mysql -u root -p bnmit_smartpark < database/sample-data.sql"
+  },
+  "dependencies": {
+    "next": "^16.2.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "firebase": "^11.0.0",
+    "lucide-react": "^0.469.0",
+    "mysql2": "^3.11.0",
+    "tesseract.js": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^16.2.6",
+    "tailwindcss": "^4.0.0"
+  }
+}
